@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Francez</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#fff6e8;font-family:Georgia, serif;overflow:hidden;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  h1{font-size:clamp(42px,9vw,84px);line-height:1;color:#222;letter-spacing:-1px}
+  h1 span{color:#e85d75}
+  p{margin-top:12px;font-size:18px;color:#555}
+  .hint{margin-top:26px;font-size:13px;color:#999}
+  .balloons{position:fixed;inset:0;pointer-events:none;z-index:1}
+  .balloon{position:absolute;bottom:-120px;width:62px;height:78px;border-radius:50% 50% 50% 50% / 55% 55% 45% 45%;cursor:pointer;pointer-events:auto;animation:floatUp linear forwards;transition:transform .15s}
+  .balloon:after{content:"";position:absolute;left:50%;bottom:-18px;width:2px;height:20px;background:#aaa;transform:translateX(-50%)}
+  .balloon:before{content:"";position:absolute;left:14px;top:12px;width:14px;height:22px;background:rgba(255,255,255,.55);border-radius:50%;transform:rotate(-20deg)}
+  .balloon:hover{transform:scale(1.08)}
+  .balloon.pop{animation:pop .22s forwards !important}
+  @keyframes floatUp{to{transform:translateY(-115vh)}}
+  @keyframes pop{to{transform:scale(1.8);opacity:0}}
+  .cake{margin-top:28px;width:150px}
+  .plate{width:170px;height:12px;background:#ddd;border-radius:50%;margin:0 auto}
+  .layer1{width:140px;height:38px;background:#ff8fa3;margin:0 auto;border-radius:6px}
+  .layer2{width:105px;height:34px;background:#ffd166;margin:0 auto;border-radius:6px}
+  .layer3{width:70px;height:30px;background:#8ecae6;margin:0 auto;border-radius:6px}
+  .candle{width:6px;height:26px;background:#333;margin:0 auto}
+  .flame{width:14px;height:18px;background:#ffb703;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;margin:0 auto 2px;animation:flick .5s infinite alternate}
+  @keyframes flick{from{transform:scale(1)}to{transform:scale(1.15)}}
+  button{margin-top:18px;background:#222;color:#fff;border:0;padding:10px 18px;border-radius:999px;font-size:14px;cursor:pointer;position:relative;z-index:2}
+  .score{position:fixed;top:14px;right:16px;font-size:13px;color:#888;z-index:3}
+</style>
+</head>
+<body>
+<div class="score" id="score">popped: 0</div>
+<div class="balloons" id="balloons"></div>
+<h1>Happy Birthday<br><span>Francez</span></h1>
+<p>have a great day francez HAHHAHAHAH</p>
+<div class="cake">
+  <div class="flame"></div><div class="candle"></div>
+  <div class="layer3"></div><div class="layer2"></div><div class="layer1"></div><div class="plate"></div>
+</div>
+<button id="playBtn">Play song</button>
+<div class="hint"></div>
+
+<script>
+let popped=0;
+let audioCtx=null;
+let playing=false;
+const colors=["#ff8fa3","#ffd166","#8ecae6","#b5e48c","#cdb4db","#ffafcc"];
+function makeBalloon(){
+  const b=document.createElement("div");
+  b.className="balloon";
+  b.style.left=Math.random()*88+"vw";
+  b.style.background=colors[Math.floor(Math.random()*colors.length)];
+  const dur=9+Math.random()*6;
+  b.style.animationDuration=dur+"s";
+  b.onclick=(e)=>{
+    e.stopPropagation();
+    if(b.classList.contains("pop")) return;
+    b.classList.add("pop");
+    popped++; document.getElementById("score").textContent="popped: "+popped;
+    popSound();
+    setTimeout(()=>b.remove(),220);
+  };
+  document.getElementById("balloons").appendChild(b);
+  setTimeout(()=>b.remove(), dur*1000+500);
+}
+setInterval(makeBalloon, 900);
+for(let i=0;i<6;i++) setTimeout(makeBalloon, i*400);
+
+function ensureCtx(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended") audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq,start,dur){
+  const ctx=ensureCtx();
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type="triangle"; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(0.22, start+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, start+dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(start); o.stop(start+dur+0.05);
+}
+function popSound(){
+  try{ const ctx=ensureCtx(); const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=600; o.type="sine"; g.gain.setValueAtTime(0.18, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.12); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+0.13);}catch(e){}
+}
+function playSong(){
+  if(playing) return; playing=true;
+  try{
+    const ctx=ensureCtx();
+    const notes={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392.00,A4:440.00,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99};
+    // Happy Birthday
+    const seq=[
+      ["G4",.75],["G4",.25],["A4",.5],["G4",.5],["C5",.5],["B4",1],
+      ["G4",.75],["G4",.25],["A4",.5],["G4",.5],["D5",.5],["C5",1],
+      ["G4",.75],["G4",.25],["G5",.5],["E5",.5],["C5",.5],["B4",.5],["A4",1],
+      ["F5",.75],["F5",.25],["E5",.5],["C5",.5],["D5",.5],["C5",1.2]
+    ];
+    let t=ctx.currentTime+0.1;
+    seq.forEach(([n,len])=>{ tone(notes[n], t, len*0.7); t+=len*0.72; });
+    setTimeout(()=>playing=false, t*1000);
+  }catch(e){ playing=false; }
+}
+document.getElementById("playBtn").addEventListener("click", playSong);
+document.addEventListener("click", ()=>{ if(!playing) playSong(); }, {once:false});
+// try autoplay
+window.addEventListener("load", ()=>{ setTimeout(playSong, 400); });
+</script>
+</body>
+</html>
